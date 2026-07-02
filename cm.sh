@@ -61,13 +61,13 @@ argv_set () {
 }
 
 parse_keyopt () {
-	echo ${argv[1]}
+	#echo ${argv[1]}
     if test -n "${argv[1]}" && test ${argv[1]:0:1} != "-"
     then
         optarg="${argv[1]}"
         argv_shift 2
 	else
-        echo "Error: No value for option ${1}" >&2
+        printf "Value required after option ${argv[0]}\n" >&2
     exit 1
 	fi
 }
@@ -110,18 +110,26 @@ parse_opts () {
 	eval set -- "${posopts}"
 }
 
-#cmd () {
-	#case "${command}" in
-		#add)
-			#add_user
-			#;;
-	#esac
-#}
+parse_cmd () {
+	case "${argv[0]}" in
+		add)
+			cmd=add_collaborator
+			;;
+		remove)
+			cmd=remove_collaborator
+			;;
+        *) # Invalid options
+	        echo "Invalid command ${argv[0]}" >&2
+			exit 1
+	        ;;
+	esac
+}
 
 ###############################################################################
 # Main
 ###############################################################################
 argv_set "$@"
+parse_cmd
 parse_opts
 
 if test ${#} -lt 2
