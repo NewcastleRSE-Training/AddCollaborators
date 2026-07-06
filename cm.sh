@@ -3,8 +3,13 @@
 ###############################################################################
 # Debugging
 ###############################################################################
+_debug=false
 #set -x
 PS4='${xchars:-+} ${BASH_SOURCE}:${LINENO} (${FUNCNAME[@]}) + ' # full stack
+
+debug () {
+    ${_debug} && ${@}
+}
 
 ###############################################################################
 # Autheticate with GitHub
@@ -37,13 +42,19 @@ authenticate () {
 }
 
 ###############################################################################
-# Add a collaborator to the repo
+# Add a collaborator to or remove a collaborator from the repo
 ###############################################################################
 add_collaborator () {
 	echo gh api --method PUT \
 	       -H "Accept: application/vnd.github+json2" \
 		   /repos/${1}/${2}/collaborators/${3} \
 		   -f permission='write'
+}
+
+remove_collaborator () {
+	echo gh api --method DELETE \
+	       -H "Accept: application/vnd.github+json2" \
+		   /repos/${1}/${2}/collaborators/${3}
 }
 
 ###############################################################################
@@ -61,13 +72,14 @@ argv_set () {
 }
 
 parse_keyopt () {
-	#echo ${argv[1]}
+	debug echo ${argv[1]}
     if test -n "${argv[1]}" && test ${argv[1]:0:1} != "-"
     then
         optarg="${argv[1]}"
         argv_shift 2
 	else
-        printf "Value required after option ${argv[0]}\n" >&2
+        printf "Value required after option ${argv[0]}" >&2
+		display_mini_help
     exit 1
 	fi
 }
@@ -85,10 +97,15 @@ display_help () {
 	exit 1
 }
 
+display_mini_help () {
+	printf " (\"${0} --help\" for help)\n" >&2
+}
+
 parse_opts () {
 	posopts=""
     while (( ${#argv[@]} ))
     do
+		debug echo "${argv[0]}"
 	    case "${argv[0]}" in
             -f|--filename)
 				parse_keyopt
@@ -98,7 +115,8 @@ parse_opts () {
 	            display_help
 		        ;;
             -*|--*=) # Invalid options
-		        echo "Invalid option ${1}" >&2
+				printf "Invalid option ${argv[0]}" >&2
+				display_mini_help
 				exit 1
 		        ;;
 			*)
@@ -107,19 +125,21 @@ parse_opts () {
 				;;
         esac
     done
-	eval set -- "${posopts}"
 }
 
 parse_cmd () {
 	case "${argv[0]}" in
 		add)
 			cmd=add_collaborator
+			argv_shift 1
 			;;
 		remove)
 			cmd=remove_collaborator
+			argv_shift 1
 			;;
         *) # Invalid options
-	        echo "Invalid command ${argv[0]}" >&2
+			printf "Invalid command ${argv[0]}" >&2
+			display_mini_help
 			exit 1
 	        ;;
 	esac
@@ -131,18 +151,20 @@ parse_cmd () {
 argv_set "$@"
 parse_cmd
 parse_opts
+eval set -- "${posopts}"
 
 if test ${#} -lt 2
 then
-    printf "Missing required parameter\n"
+    printf "Missing required parameter"
+	display_mini_help
 	exit 1
 fi
 orgname=${1}
 reponame=${2}
 
-#printf "username ${username}\n"
-#printf "filename ${filename}\n"
-#printf "reponame ${reponame}\n"
+debug printf "username ${username}\n"
+debug printf "filename ${filename}\n"
+debug printf "reponame ${reponame}\n"
 
 if test ! $(gh auth token)
 then
@@ -152,6 +174,6 @@ fi
 src="${filename:-/dev/stdin}"
 while read line
 do
-    add_collaborator ${orgname} ${reponame} ${line}
+    ${cmd} ${orgname} ${reponame} ${line}
 done < ${src}
 
