@@ -45,17 +45,28 @@ authenticate () {
 # Add a collaborator to or remove a collaborator from the repo
 ###############################################################################
 add_collaborator () {
-	echo gh api --method PUT \
-	       -H "Accept: application/vnd.github+json2" \
-		   /repos/${1}/${2}/collaborators/${3} \
-		   -f permission='write'
+	gh api --method PUT \
+	    -H "Accept: application/vnd.github+json2" \
+	    /repos/${1}/${2}/collaborators/${3} \
+		-f permission='write'
 }
 
 remove_collaborator () {
-	echo gh api --method DELETE \
-	       -H "Accept: application/vnd.github+json2" \
-		   /repos/${1}/${2}/collaborators/${3}
+	gh api --method DELETE \
+	    -H "Accept: application/vnd.github+json2" \
+		/repos/${1}/${2}/collaborators/${3}
+	iid=$(gh api --method GET \
+	    -H "Accept: application/vnd.github+json2" \
+		/repos/${1}/${2}/invitations \
+		| jq "if .[].invitee.login == \"${3}\" then .[].id else false end")
+	if ! test ${iid} = "false"
+	then
+	    gh api --method DELETE \
+	        -H "Accept: application/vnd.github+json2" \
+		    /repos/${1}/${2}/invitations/${iid}
+	fi
 }
+
 
 ###############################################################################
 # argv object, data and methods
@@ -85,7 +96,7 @@ parse_keyopt () {
 }
 
 display_help () {
-	echo "Usage: ${0} [option ...] org-name repo-name" >&2
+	echo "Usage: ${0} [command] [option ...] org-name repo-name" >&2
 	echo "" >&2
 	echo "    org-name                   GitHub organisation name" >&2
 	echo "    repo-name                  GitHub repository name" >&2
