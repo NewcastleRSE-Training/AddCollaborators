@@ -16,7 +16,7 @@ debug () {
 ###############################################################################
 authenticate () {
 	version=$(gh --version | head -1 | cut -d " " -f 3)
-	if test $? -eq 127
+	if test $? -eq 127 # Command not found
 	then
         exit 1
 	fi
@@ -44,6 +44,7 @@ authenticate () {
 ###############################################################################
 # Add a collaborator to or remove a collaborator from the repo
 ###############################################################################
+# Add a collaborator
 add_collaborator () {
 	gh api --method PUT \
 	    -H "Accept: application/vnd.github+json2" \
@@ -51,6 +52,7 @@ add_collaborator () {
 		-f permission='write'
 }
 
+# Remove both approved and pending collaborators
 remove_collaborator () {
 	gh api --method DELETE \
 	    -H "Accept: application/vnd.github+json2" \
@@ -98,9 +100,14 @@ parse_keyopt () {
 display_help () {
 	echo "Usage: ${0} [command] [option ...] org-name repo-name" >&2
 	echo "" >&2
-	echo "    org-name                   GitHub organisation name" >&2
-	echo "    repo-name                  GitHub repository name" >&2
-	echo "    -f, --filename             file containing GitHub user names" >&2
+	echo "  Commands" >&2
+	echo "    add                    add GitHub collaborators" >&2
+	echo "    remove                 remove approved and invited GitHub collaborators" >&2
+	echo "" >&2
+	echo "  Options" >&2
+	echo "    org-name               GitHub organisation name" >&2
+	echo "    repo-name              GitHub repository name" >&2
+	echo "    -f, --filename         file containing GitHub collaborator names" >&2
 	echo "" >&2
 	echo "The program reads the names of collaborators to add to the" >&2
 	echo "repository from standard input, one collaborator per line." >&2
@@ -143,15 +150,16 @@ parse_cmd () {
 		add)
 			cmd=add_collaborator
 			argv_shift 1
+			return 0
 			;;
 		remove)
 			cmd=remove_collaborator
 			argv_shift 1
+			return 0
 			;;
         *) # Invalid options
-			printf "Invalid command ${argv[0]}" >&2
-			display_mini_help
-			exit 1
+			cmd="${argv[0]}"
+			return 1
 	        ;;
 	esac
 }
@@ -161,7 +169,14 @@ parse_cmd () {
 ###############################################################################
 argv_set "$@"
 parse_cmd
+valid_cmd=$?
 parse_opts
+if test ${valid_cmd} != 0
+then
+	printf "Invalid command ${cmd}" >&2
+	display_mini_help
+	exit 1
+fi
 eval set -- "${posopts}"
 
 if test ${#} -lt 2
