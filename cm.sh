@@ -60,12 +60,16 @@ remove_collaborator () {
 	iid=$(gh api --method GET \
 	    -H "Accept: application/vnd.github+json2" \
 		/repos/${1}/${2}/invitations \
-		| jq "if .[].invitee.login == \"${3}\" then .[].id else false end")
-	if ! test ${iid} = "false"
+		| jq ".[[.[].invitee.login] | index(\"${3}\")].id" 2> /dev/null)
+	res=$?
+	debug echo ${iid}
+	if test ${res} -eq 0
 	then
 	    gh api --method DELETE \
 	        -H "Accept: application/vnd.github+json2" \
 		    /repos/${1}/${2}/invitations/${iid}
+	else
+		printf "User \"${3}\" not a collaborator for ${1}/${2}\n"
 	fi
 }
 
