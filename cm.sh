@@ -73,6 +73,21 @@ remove_collaborator () {
 	fi
 }
 
+# List collaborators
+list_all_active () {
+	gh api --method GET \
+	    -H "Accept: application/vnd.github+json2" \
+		/repos/${1}/${2}/collaborators \
+		| jq ".[].login"
+}
+
+list_all_invited () {
+	gh api --method GET \
+	    -H "Accept: application/vnd.github+json2" \
+		/repos/${1}/${2}/invitations \
+		| jq ".[].invitee.login"
+}
+
 
 ###############################################################################
 # argv object, data and methods
@@ -161,6 +176,16 @@ parse_cmd () {
 			argv_shift 1
 			return 0
 			;;
+		list-active)
+			cmd=list_all_active
+			argv_shift 1
+			return 0
+			;;
+		list-invited)
+			cmd=list_all_invited
+			argv_shift 1
+			return 0
+			;;
         *) # Invalid options
 			cmd="${argv[0]}"
 			return 1
@@ -201,9 +226,17 @@ then
 	authenticate
 fi
 
-src="${filename:-/dev/stdin}"
-while read line
-do
-    ${cmd} ${orgname} ${reponame} ${line}
-done < ${src}
+# Command execution
+case "${cmd}" in
+	list_all_active|list_all_invited)
+		${cmd} ${orgname} ${reponame}
+		;;
+	add_collaborator|remove_collaborator)
+        src="${filename:-/dev/stdin}"
+        while read line
+        do
+            ${cmd} ${orgname} ${reponame} ${line}
+        done < ${src}
+		;;
+esac
 
