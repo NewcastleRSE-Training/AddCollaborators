@@ -122,6 +122,8 @@ display_help () {
 	echo "  Commands" >&2
 	echo "    add                    add GitHub collaborators" >&2
 	echo "    remove                 remove approved and invited GitHub collaborators" >&2
+	echo "    list-active            list all active collaborators" >&2
+	echo "    list-invited           list all invited collaborators" >&2
 	echo "" >&2
 	echo "  Options" >&2
 	echo "    org-name               GitHub organisation name" >&2
