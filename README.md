@@ -1,29 +1,89 @@
-A bash script to add collaborators to a GitHub repository.
+## Overview
 
-Use this script for Git workshops where a large group should be added as collaborators on a repository to practice pull requests
+This application `cm.sh` (Carpentries Manager) is a `bash` script to manage collaborators on a GitHub repository. Use this script for Git workshops where a large group should be added as collaborators on a repository to practice pull requests.
 
-**addCollaborator.sh** adds a single user by username 
-- takes 2 arguments: username and organisation
+## Usage
+
 ```
-gh auth login
-./addCollaborator.sh Robin-Wardle newcastlerse-training
+Usage: cm.sh [command] [option ...] org-name repo-name
+
+  Commands
+    add                    add GitHub collaborators
+    remove                 remove approved and invited GitHub collaborators
+    list-active            list all active collaborators
+    list-invited           list all invited collaborators
+
+  Options
+    org-name               GitHub organisation name
+    repo-name              GitHub repository name
+    -f, --filename         file containing GitHub collaborator names
+
+The program reads the names of collaborators to add to the repository from standard input, one collaborator per line.
 ```
 
-**addAll.sh** calls addCollaborator.sh iterating over a text file 1 username per line
+The application expects the user to be logged into GitHub CLI using `gh auth login` (see below). If the user is not logged in, the application will ask the user if they want to be logged in, then will run `gh auth login`. `gh` CLI version 2.95 or later is required (the application will check this).
 
-### Usage
-At command line, provide the org that contains the countries repo (repo name 'countries' and filename 'collaborators.txt' are hard coded)
+## Example use cases
+### Adding collaborators to a repository from a file
 ```
-gh auth login
-addAll.sh NewcastleRSE-Training
+$ echo -e "name1\nname2\nname3" > names.txt
+$ /bin/bash cm.sh add -f names.txt NewcastleRSE-Training countries
+{
+    ...
+}
+$
 ```
-
-see https://docs.github.com/en/rest/collaborators/collaborators?apiVersion=2022-11-28#remove-a-repository-collaborator for creating a script to remove collaborators - not needed if you [reset the repository](https://github.com/NclRSE-Training/CarpentriesWorkshops/issues/76) 
-
-### gh auth login looks like this:
+### Adding collaborators from a file through `stdin`
 ```
-ncb176@sage-302596 ~/git-repositories/AddCollaborators
- % gh auth login
+$ echo -e "name1\nname2\nname3" > names.txt
+$ /bin/bash cm.sh add NewcastleRSE-Training countries < names.txt
+{
+    ...
+}
+$
+```
+### Adding collaborators through `stdin`
+```
+$ /bin/bash cm.sh add NewcastleRSE-Training countries
+name1
+{
+    ...
+}
+name2
+{
+    ...
+}
+name3
+{
+    ...
+}
+^D
+$
+```
+### Removing a collaborator
+```
+$ /bin/bash cm.sh remove NewcastleRSE-Training countries
+name1
+^D
+$
+```
+Removing collaborators is not needed if one [resets the repository](https://github.com/NclRSE-Training/CarpentriesWorkshops/issues/76).
+### Listing invited collaborators
+```
+$ /bin/bash cm.sh list-invited NewcastleRSE-Training countries
+"name2"
+"name3"
+```
+### Listing active collaborators
+```
+$ /bin/bash cm.sh list-active NewcastleRSE-Training countries
+"repo-owner"
+```
+## GitHub CLI commands
+See the [Github REST documentation](https://docs.github.com/en/rest/). Consult ths script for the REST commands used in managing the repository.
+## `gh auth login`
+```
+$ gh auth login
 ? Where do you use GitHub? GitHub.com
 ? What is your preferred protocol for Git operations on this host? SSH
 ? Upload your SSH public key to your GitHub account? Skip
