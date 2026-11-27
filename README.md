@@ -24,6 +24,16 @@ The program reads the names of collaborators to add to the repository from stand
 The application expects the user to be logged into GitHub CLI using `gh auth login` (see below). If the user is not logged in, the application will ask the user if they want to be logged in, then will run `gh auth login`. `gh` CLI version 2.95 or later is required (the application will check this).
 
 ## Example use cases
+Output from the shell indicated by:
+```
+{
+   ...
+}
+```
+Multiple arguments (GitHub usernames) can be entered when adding through `stdin`.
+Exit the interactive command with CTRL+D keys 
+```^D```
+
 ### Adding collaborators to a repository from a file
 ```
 $ echo -e "name1\nname2\nname3" > names.txt
